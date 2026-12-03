@@ -31,6 +31,13 @@ packages and the dated notes below retain their original scope.
 
 ## Run and test
 
+The Environments view links task titles to upstream references. Framework and
+simulator icons come from the official [NVIDIA Isaac Lab documentation](https://docs.nvidia.com/isaaclab/isaac-lab),
+[Gymnasium documentation](https://gymnasium.farama.org/), [ManiSkill site](https://www.maniskill.ai/),
+[MuJoCo site](https://mujoco.org/), and [Box2D site](https://box2d.org/).
+Supplied Pendulum sets do not get a simulator badge because the exact runtime
+is unreported.
+
 ```sh
 python3 -m http.server 8765 --bind 127.0.0.1
 node --test tests/*.test.mjs

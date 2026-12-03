@@ -8,10 +8,11 @@ import {rankEnvironmentAlgorithms,rankEnvironmentSuite} from './environment-comp
 import {segmentWindow,segmentSource,segmentFrame,segmentTime} from './video-segment.mjs';
 import {episodeTraceSVG} from './replay-chart.mjs';
 import {showSupplied as renderSupplied} from './supplied-environment.mjs?v=20261116-simple1';
+import {environmentSources} from './environment-sources.mjs';
 
 const root=typeof document==='undefined'?null:document.getElementById('environment-page'),$=id=>document.getElementById(id);
 const cache=new Map(),colors=['#003087','#d94b24'];
-let library,environment,cohort,data,policy,model,axis,selection='fixed',conditionIndex=0,evidence,ticket=0,mediaTicket=0,animation;
+let library,environment,cohort,data,policy,model,axis,selection='fixed',conditionIndex=0,ticket=0,mediaTicket=0,animation;
 let videoChoice='selected',methodComparison=null,reference;
 const query=()=>new URLSearchParams(location.search);
 const display=x=>x===null?'N/A':fmt(x,Math.abs(x)<1?3:1);
@@ -77,22 +78,26 @@ function pause(){++mediaTicket;cancelAnimationFrame(animation);const v=$('env-vi
 
 function shell(){
   root.innerHTML=`<div class="library-heading"><h1>Environments</h1></div>
-    <div class="env-counts"><span><strong>${library.entries.length}</strong> environments</span><span><strong>${library.entries.filter(e=>e.videoSelections).length}</strong> with videos</span></div>
-    <details class="env-search-more"><summary>Search & filters</summary><div class="env-filters"><label>Find an environment<input id="env-search" type="search" placeholder="Environment or simulator..."></label><label>Simulator<select id="env-source"><option value="all">All simulators</option>${[...new Set(library.entries.map(e=>e.simulator).filter(Boolean))].map(s=>`<option>${esc(s)}</option>`).join('')}</select></label></div></details>
-    <div class="env-layout"><aside class="env-directory" aria-label="Environment directory"><label class="env-jump">Environment<select id="env-jump"></select></label><p id="env-matches" class="small"></p><div id="env-list"></div></aside><div id="env-detail" aria-live="polite"></div></div>`;
+    <details class="env-search-more"><summary>Search & filters</summary><div class="env-filters"><label>Search<input id="env-search" type="search" placeholder="Task or simulator"></label><label>Simulator<select id="env-source"><option value="all">All simulators</option>${[...new Set(library.entries.map(e=>e.simulator).filter(Boolean))].map(s=>`<option>${esc(s)}</option>`).join('')}</select></label></div></details>
+    <div class="env-layout"><aside class="env-directory" aria-label="Environment directory"><label class="env-jump">Environment<select id="env-jump"></select></label><div id="env-list"></div></aside><div id="env-detail" aria-live="polite"></div></div>`;
   $('env-search').oninput=directory;$('env-source').onchange=directory;
   $('env-jump').onchange=()=>selectEnvironment($('env-jump').value);
   directory();
 }
 function directory(){
   const entries=library.entries.filter(e=>belongsTo(e,$('env-search').value,$('env-source').value,'all'));
-  $('env-matches').textContent=entries.length+' environments';
   $('env-jump').innerHTML=entries.map(e=>`<option value="${e.id}">${esc(e.name)}</option>`).join('');
   if(environment)$('env-jump').value=environment.id;
-  $('env-list').innerHTML=entries.map(e=>{const gains=e.cohorts.reduce((n,c)=>n+(evidence?.summary[c.id]?.suiteGains||0),0);return `<button class="env-entry" data-env="${e.id}" aria-pressed="${e===environment}"><strong>${esc(e.name)}</strong>${e.simulator?`<span>${esc(e.simulator)}</span>`:''}${e.videoSelections?'<small>Videos</small>':''}${gains?`<small class="env-gain" title="${gains} fixed settings have higher full-suite mean return and reliability AUC than their comparator; descriptive, not statistically certified.">${gains} suite gain${gains===1?'':'s'} · descriptive</small>`:''}</button>`;}).join('')||'<p class="env-unavailable">No matching environment.</p>';
+  $('env-list').innerHTML=entries.map(e=>`<button class="env-entry" data-env="${e.id}" aria-pressed="${e===environment}"><strong>${esc(e.name)}</strong>${e.simulator?`<span>${esc(e.simulator)}</span>`:''}${e.videoSelections?'<small>Videos</small>':''}</button>`).join('');
   $('env-list').querySelectorAll('[data-env]').forEach(b=>b.onclick=()=>selectEnvironment(b.dataset.env));
   if(environment&&entries.length&&!entries.includes(environment))selectEnvironment(entries[0].id);
-  if(!entries.length){pause();++ticket;$('env-detail').innerHTML='<p class="env-unavailable">No environment matches these filters.</p>';}
+  if(!entries.length){pause();++ticket;$('env-detail').innerHTML='<p class="env-unavailable">No matching environments.</p>';}
+}
+function environmentHeading(entry){
+  const {task,projects}=environmentSources(entry);
+  const name=esc(entry.name);
+  return `<header class="env-title"><div><h2>${task?`<a class="env-task-link" href="${esc(task)}">${name} <span aria-hidden="true">↗</span></a>`:name}</h2>
+    ${projects.length?`<div class="env-projects">${projects.map(({name,url,icon})=>`<a href="${esc(url)}">${icon?`<img src="assets/environment-brands/${icon}" alt="" width="20" height="20">`:''}${esc(name)}</a>`).join('')}</div>`:''}</div></header>`;
 }
 async function selectEnvironment(id,initial=false){
   pause();environment=library.entries.find(e=>e.id===id)||library.entries[0];cohort=null;axis=null;model=null;reference=null;selection='fixed';directory();
@@ -103,9 +108,10 @@ async function selectEnvironment(id,initial=false){
     const requested=initial?(query().get('batch')||new URLSearchParams(saved||'').get('dataset')):null;
     showSupplied(entry,requested,saved);return;
   }
-  $('env-detail').innerHTML=`<header class="env-title"><div><h2>${esc(entry.name)}</h2><p>${esc(entry.framework)} <span aria-hidden="true">/</span> ${esc(entry.simulator)}</p></div></header>
-    ${entry.cohorts.length?`<div class="env-cohort-control"><label>Method<select id="env-cohort">${entry.cohorts.map(s=>`<option value="${s.id}">${esc(s.algorithm+'-'+s.family+' / '+s.environment+(s.branch===s.family?'':' / '+s.branch))}</option>`).join('')}</select></label><span id="env-coverage"></span></div><p id="env-suite-best" class="env-suite-best"></p><details class="env-suite-comparison"><summary>Methods on the same tested suite</summary><div id="env-suite-comparison"></div></details><div id="env-results" role="status">Loading saved results...</div>`:
-      `<div class="env-empty"><h3>${entry.stage==='pilot'?'Pilot, not a full-30 result':'No completed return export'}</h3><p>${esc(entry.note)}</p><dl><div><dt>Return curves</dt><dd>Not available in the validated library</dd></div><div><dt>Advanced metrics</dt><dd>No eligible policy-level export</dd></div><div><dt>Policy video</dt><dd>${entry.recordingPending?'Recording pending':'No linked recording'}</dd></div></dl></div>`}`;
+  const showVersion=new Set(entry.cohorts.map(s=>s.environment)).size>1;
+  $('env-detail').innerHTML=`${environmentHeading(entry)}
+    ${entry.cohorts.length?`<div class="env-cohort-control"><label>Method<select id="env-cohort">${entry.cohorts.map(s=>`<option value="${s.id}">${esc([s.algorithm+'-'+s.family,showVersion?s.environment:null,s.branch===s.family?null:s.branch].filter(Boolean).join(' / '))}</option>`).join('')}</select></label><span id="env-coverage"></span></div><p id="env-suite-best" class="env-suite-best"></p><details class="env-suite-comparison"><summary>Compare suite returns</summary><div id="env-suite-comparison"></div></details><div id="env-results" role="status">Loading results...</div>`:
+      `<div class="env-empty"><h3>${entry.stage==='pilot'?'Pilot results':'No full results'}</h3><p>${esc(entry.note)}</p>${entry.recordingPending?'<p>Recording pending.</p>':''}</div>`}`;
   if(!entry.cohorts.length){++ticket;remember();return;}
   const requested=initial?(query().get('cohort')||query().get('study')):null;
   $('env-cohort').value=entry.cohorts.some(c=>c.id===requested)?requested:entry.preferred||entry.cohorts[0].id;
@@ -121,7 +127,7 @@ root?.addEventListener('supplied-set-change',e=>{if(environment?.report)showSupp
 async function selectCohort(id,initial=false,override=null){
   const job=++ticket;pause();cohort=environment.cohorts.find(s=>s.id===id);
   $('env-cohort').value=id;
-  $('env-results').innerHTML='<p class="small" role="status">Loading saved results...</p>';
+  $('env-results').innerHTML='<p class="small" role="status">Loading results...</p>';
   try{
     const nextData=await withRecordings(await json('data/'+id+'.json'));
     const nextPolicy=await withNewOutcomes(await json('data/appendix/'+id+'.json'));
@@ -134,7 +140,6 @@ async function selectCohort(id,initial=false,override=null){
     conditionIndex=nearestPoint(axis.curves[data.baseline],override?.value??(initial&&query().has('value')?Number(query().get('value')):axis.nominal));
     selection=initial&&(query().get('selection')==='best'||requested==='best')?'best':'fixed';
     $('env-coverage').textContent=`${cohort.models.length} settings · ${cohort.axisCount} perturbations · ${cohort.intendedPolicies} intended policies per setting${cohort.gridComplete===false?' · grid incomplete':''}`;
-    const gains=evidence.summary[cohort.id]?.suiteGains||0;
     $('env-coverage').insertAdjacentHTML('beforeend',` · <a href="?view=profiles&study=${cohort.id}#robustness">Robustness profiles ↗</a>`);
     $('env-results').innerHTML=`<div class="env-comparison-controls"><label>Setting<select id="env-setting">${data.models.map(m=>`<option value="${esc(m)}">${esc(label(m))}</option>`).join('')}</select></label><label>Perturbation<select id="env-shift">${data.axes.map(a=>`<option value="${a.id}">${esc(a.title)}</option>`).join('')}</select></label></div>
       <details class="env-selection-more"><summary>Compare settings and methods</summary><div class="env-cap-selection"><button id="env-best-cap" type="button" class="text-button" aria-pressed="false" aria-describedby="env-cap-note"></button><button id="env-best-algorithm" type="button" class="text-button" title="Compare highest saved full-axis means on compatible controllers and grids">Compare methods</button><span id="env-cap-note"></span></div><details id="env-method-comparison" hidden><summary>Algorithm comparison</summary><div id="env-method-results"></div></details></details>
@@ -288,7 +293,7 @@ async function route(){
   root.dataset.active=active?'1':'0';
   if(!active){pause();++ticket;return;}
   if(!location.hash){const u=new URL(location.href);u.hash='environments';history.replaceState(null,'',u);}
-  try{const original=libraryRecordingCoverage(await json('data/environments.json'),await recordingOverlay());library={...original,entries:resultEnvironments([...original.entries.map(e=>({...e,cohorts:e.cohorts.filter(visibleStudy)})),...suppliedEnvironments])};evidence=await json('data/evidence-summary.json');shell();const requested=query().get('cohort')||query().get('study');await selectEnvironment(query().get('environment')||library.entries.find(e=>e.cohorts.some(c=>c.id===requested))?.id||'walker',true);}
+  try{const original=libraryRecordingCoverage(await json('data/environments.json'),await recordingOverlay());library={...original,entries:resultEnvironments([...original.entries.map(e=>({...e,cohorts:e.cohorts.filter(visibleStudy)})),...suppliedEnvironments])};shell();const requested=query().get('cohort')||query().get('study');await selectEnvironment(query().get('environment')||library.entries.find(e=>e.cohorts.some(c=>c.id===requested))?.id||'walker',true);}
   catch(e){root.innerHTML=`<p role="alert">${esc(e.message)}</p>`;}
 }
 if(root){
