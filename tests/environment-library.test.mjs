@@ -11,10 +11,10 @@ const library=json('data/environments.json'),catalog=json('data/catalog.json');
 
 test('all thirteen task implementations distinguish main, pilot and development work',()=>{
   assert.equal(library.entries.length,13);
-  assert.equal(library.entries.filter(e=>e.stage==='main').length,9);
-  assert.equal(library.entries.filter(e=>e.stage==='pilot').length,1);
+  assert.equal(library.entries.filter(e=>e.stage==='main').length,10);
+  assert.equal(library.entries.filter(e=>e.stage==='pilot').length,0);
   assert.equal(library.entries.filter(e=>e.stage==='development').length,3);
-  assert.equal(library.entries.flatMap(e=>e.cohorts).length,43);
+  assert.equal(library.entries.flatMap(e=>e.cohorts).length,45);
 });
 test('engine labels separate ManiSkill, Isaac and classic control',()=>{
   const get=id=>library.entries.find(e=>e.id===id);

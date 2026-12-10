@@ -7,7 +7,7 @@ const root=new URL('../',import.meta.url),json=p=>JSON.parse(fs.readFileSync(new
 test('inverted pendulum identities have equal environment status without guessed algorithm or backend',()=>{
  const library=json('data/environments.json');
  const entries=resultEnvironments([...library.entries,...suppliedEnvironments]);
- assert.equal(entries.length,11);
+ assert.equal(entries.length,12);
  assert.deepEqual(suppliedEnvironments.map(e=>e.name),['Inverted Double Pendulum','Inverted Pendulum']);
  assert(!entries.some(e=>['pilot','development'].includes(e.stage)));
  for(const e of suppliedEnvironments){assert(entries.includes(e));assert.equal(e.simulator,'');assert.equal(e.framework,'');assert(e.report);}

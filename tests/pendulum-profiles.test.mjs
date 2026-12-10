@@ -6,8 +6,8 @@ import {suppliedProfileId,originalSet} from '../assets/supplied-environment.mjs'
 const read=p=>JSON.parse(fs.readFileSync(new URL('../'+p,import.meta.url)));
 const index=read('data/profiles/index.json'),old=JSON.parse(execFileSync('git',['show','e659098:data/profiles/index.json'],{encoding:'utf8',maxBuffer:20e6}));
 test('all previous 297 comparisons are unchanged; four evaluations are not new training cohorts',()=>{
- assert.deepEqual(index.rows.slice(0,297),old.rows);assert.equal(index.rows.length,333);
- assert.equal(index.summary.catalogStudies,43);assert.equal(index.summary.suppliedAdditionalDatasets,2);
+ assert.deepEqual(index.rows.slice(0,297),old.rows);assert.equal(index.rows.length,344);
+ assert.equal(index.summary.catalogStudies,45);assert.equal(index.summary.suppliedAdditionalDatasets,2);
  const csv=fs.readFileSync(new URL('../data/profiles/comparisons.csv',import.meta.url),'utf8');
  assert.ok(csv.startsWith(execFileSync('git',['show','e659098:data/profiles/comparisons.csv'],{encoding:'utf8',maxBuffer:20e6})));
  for(const r of index.rows.slice(297))assert.ok(csv.includes(r.study+','));

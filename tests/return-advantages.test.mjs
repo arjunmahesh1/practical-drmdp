@@ -115,8 +115,8 @@ test('ranking preserves published data and partitions every original match',()=>
 });
 test('published scan covers every axis, controls excluded, ordinary reference fixed',()=>{
   const d=JSON.parse(fs.readFileSync(new URL('../data/advantages/index.json',import.meta.url)));
-  assert.equal(d.coverage.length,44);assert.equal(d.coverage.reduce((s,c)=>s+c.axes,0),496);
-  assert.equal(d.rows.length,2528);assert.equal(new Set(d.rows.map(r=>r.id)).size,2528);
+  assert.equal(d.coverage.length,46);assert.equal(d.coverage.reduce((s,c)=>s+c.axes,0),508);
+  assert.equal(d.rows.length,2594);assert.equal(new Set(d.rows.map(r=>r.id)).size,2594);
   for(const r of d.rows){
     assert.ok(['vanilla','standard','non-robust'].includes(r.reference));
     assert.ok(!['a1e9','tvc500','tvc1e9','kl_bypass','tv_c1100'].includes(r.setting));
@@ -125,7 +125,7 @@ test('published scan covers every axis, controls excluded, ordinary reference fi
   }
   assert.equal(d.rows.filter(r=>ranges(r,'separated').length).length,9);
   assert.equal(new Set(d.rows.filter(r=>ranges(r,'separated').length).map(r=>r.sourceId+'|'+r.setting)).size,7);
-  assert.equal(d.rows.filter(r=>ranges(r).length).length,1184);
-  assert.equal(new Set(d.rows.filter(r=>ranges(r).length).map(r=>r.sourceId+'|'+r.setting)).size,159);
+  assert.equal(d.rows.filter(r=>ranges(r).length).length,1205);
+  assert.equal(new Set(d.rows.filter(r=>ranges(r).length).map(r=>r.sourceId+'|'+r.setting)).size,166);
   assert.ok(d.rows.filter(r=>r.warning).every(r=>ranges(r,'positive',true).length===0));
 });

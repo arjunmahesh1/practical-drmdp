@@ -8,11 +8,11 @@ import {comparisonParams,environmentLink} from './results-context.mjs';
 
 const $=id=>document.getElementById(id);
 let params=comparisonParams(location.search);
-const build='20261107-cells1';
+const build='20261209-cells1';
 const cache=new Map();
 const state={catalog:null,study:null,axis:null,model:null,reference:null,selection:'fixed',allSettings:params.get('all')==='1',index:0,page:location.hash.slice(1)||(params.has('study')?'returns':'environments'),bands:true,replay:null,replayPolicy:params.get('policy')==='standard'?'standard':'selected',playbackWanted:true,playing:false,frame:0};
 let pendingStudy=0, pendingReplay=0, lastFrame=0, animation;
-const group=env=>env.includes('Anymal')?'ANYmal':env.includes('Humanoid')?'Humanoid':env.includes('Ant-Direct')?'Ant':env.includes('Open-Drawer')?'Drawer':env.split('-v')[0];
+const group=env=>env.includes('Anymal')?'ANYmal':env.includes('Humanoid')?'Humanoid':env.includes('Ant-Direct')?'Ant':env.includes('Open-Drawer')?'Drawer':env.includes('Lift-Cube')?'Lift':env.split('-v')[0];
 const points=()=>state.axis.curves[state.reference];
 const selectedPoint=()=>state.axis.curves[state.model][state.index];
 const modelForAxis=axis=>state.selection==='best'?bestModelOnAxis(state.study,axis):state.model;

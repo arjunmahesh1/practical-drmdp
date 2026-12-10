@@ -3,7 +3,7 @@ import {dimensions,names,metricKey,levelOf,scopeLabel,evidenceBound,pentagon} fr
 let index,recordings;const details=new Map();
 const version='20261116-simple1';
 const f=x=>x===null||!Number.isFinite(x)?'N/A':Math.abs(x)>=100?x.toFixed(1):x.toFixed(4);
-const environmentName=e=>({'Isaac-Ant-Direct-v0':'Ant','Isaac-Humanoid-Direct-v0':'Humanoid','Isaac-Open-Drawer-Franka-v0':'Drawer','Isaac-Velocity-Flat-Anymal-D-v0':'ANYmal'}[e]||e);
+const environmentName=e=>({'Isaac-Ant-Direct-v0':'Ant','Isaac-Humanoid-Direct-v0':'Humanoid','Isaac-Open-Drawer-Franka-v0':'Drawer','Isaac-Lift-Cube-Franka-v0':'Lift','Isaac-Velocity-Flat-Anymal-D-v0':'ANYmal'}[e]||e);
 const cohort=r=>`${environmentName(r.environment)} / ${r.algorithm==='Unreported'?r.family:r.algorithm+'-'+r.family}`;
 const studyName=r=>r.algorithm==='Unreported'?`TV & KL · ${r.branch}`:`${r.algorithm}-${r.family} · ${r.branch}`;
 const rangeName=band=>({failure:'Low-return thresholds (0–50%)',degraded:'Middle thresholds (50–80%)',near:'Near-nominal thresholds (80–100%)'}[band]);
