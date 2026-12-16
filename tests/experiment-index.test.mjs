@@ -18,10 +18,36 @@ test('the index preserves each published cohort and every setting exactly once',
   assert.ok(r.settings.every(item=>route(item.url).searchParams.get('study')===s.id));
   assert.equal(route(r.profile).searchParams.get('study'),s.id);
  }
- assert.equal(rows.length,catalog.studies.length+4);
+ assert.equal(rows.filter(r=>r.curves).length,catalog.studies.length+4);
  for(const [id,group] of Object.entries({ppo_tv_walker:'MuJoCo',lift_ppo_tv30:'Isaac Lab',humanoid_ppo_tv30:'Isaac Lab',ppo_tv_pickcube:'ManiSkill',lunar_sac_tv:'Box2D'})){
   assert.equal(rows.find(r=>r.id===id).group,group);
  }
+});
+
+test('the ten-environment grid covers all methods without treating plans as results',()=>{
+ const pending=rows.filter(r=>!r.curves);
+ assert.equal(pending.length,28);
+ assert.equal(new Set(rows.map(r=>r.id)).size,rows.length);
+ for(const row of pending){
+  assert.ok(!row.profile&&row.settings.every(s=>!s.url));
+  assert.ok(['submitted','planned'].includes(row.state));
+ }
+ for(const e of read('data/environments.json').entries.filter(e=>e.cohorts.length)){
+  for(const algorithm of ['PPO','SAC','TD3'])for(const family of ['TV','KL']){
+   assert.ok(rows.some(r=>r.name===e.name&&r.method===algorithm+'-'+family&&r.state!=='archived'),e.name+' '+algorithm+'-'+family);
+  }
+ }
+ assert.equal(rows.filter(r=>r.state==='partial').length,6);
+});
+
+test('submitted settings account for 1,260 rows, without double counting shared Lift standards',()=>{
+ const submitted=rows.filter(r=>r.state==='submitted');
+ assert.equal(submitted.length,8);
+ assert.equal(submitted.flatMap(r=>r.settings).length*30,1260);
+ assert.ok(submitted.every(r=>r.group==='Isaac Lab'&&['SAC','TD3'].includes(r.algorithm)));
+ const labels=id=>submitted.find(r=>r.id==='pending-'+id).settings.map(s=>s.label);
+ assert.deepEqual(labels('lift-TD3-TV'),['Standard','Cap 6','Cap 12','Cap 24']);
+ assert.deepEqual(labels('ant-SAC-KL'),['Standard',...['10','30','100','300','1000','3000','10000'].map(n=>'β = '+n)]);
 });
 
 test('archived cohorts opt into archive links without replacing their controls',()=>{
