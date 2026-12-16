@@ -1,9 +1,9 @@
 import {escape as esc,label,fmt} from './model.mjs';
 import {showSettings} from './audited-settings.mjs?v=20261107-cells1';
 import {showNewCellAudit} from './pairing-audit.mjs?v=20261108-pairing1';
-import {showProfiles} from './robustness-profiles.mjs?v=20261209-cells1';
+import {experimentRows,renderExperimentIndex} from './experiment-index.mjs';
 const root=document.getElementById('evidence-page');
-let index,limit=80,ticket=0;
+let index,experiments,limit=80,ticket=0;
 const $=id=>document.getElementById(id),q=()=>new URLSearchParams(location.search);
 const number=x=>x===null||!Number.isFinite(x)?'N/A':fmt(x,Math.abs(x)<1?4:2);
 function destination(row,view='advanced'){
@@ -17,13 +17,35 @@ function exportRows(rows){
 }
 async function route(){
  root.hidden=location.hash!=='#robustness';root.dataset.active=root.hidden?'0':'1';if(root.hidden){++ticket;return;}
- const job=++ticket;root.innerHTML='<p role="status">Loading measured comparisons...</p>';
+ const job=++ticket,params=q(),view=params.get('view');
+ const landing=view==='experiments'||(!view&&!params.has('level')&&!params.has('study'));
+ const alive=()=>job===ticket&&!root.hidden;
+ root.innerHTML=landing?'<div class="library-heading"><h1>Robustness experiments</h1></div><p role="status">Loading published experiments...</p>':'<p role="status">Loading measured comparisons...</p>';
  try{
-  if(q().get('view')==='new-cells'){await showNewCellAudit(root,()=>job===ticket&&!root.hidden);return;}
-  if(q().get('view')==='settings'){await showSettings(root,openView,()=>job===ticket&&!root.hidden);return;}
-  if(!q().has('level')){await showProfiles(root,()=>job===ticket&&!root.hidden);return;}
+  if(landing){
+   if(!experiments){
+    experiments=Promise.all(['catalog','environments'].map(async name=>{
+     const r=await fetch('data/'+name+'.json?v=20261209-cells1',{signal:AbortSignal.timeout(12000)});
+     if(!r.ok)throw Error('The published experiment list is unavailable.');
+     return r.json();
+    })).then(([catalog,environments])=>experimentRows(catalog,environments));
+    experiments.catch(()=>{experiments=null;});
+   }
+   const rows=await experiments;
+   if(alive())renderExperimentIndex(root,rows);
+   return;
+  }
+  if(view==='new-cells'){await showNewCellAudit(root,alive);return;}
+  if(view==='settings'){await showSettings(root,openView,alive);return;}
+  if(!params.has('level')){
+   const {showProfiles}=await import('./robustness-profiles.mjs?v=20261209-cells1');
+   if(alive())await showProfiles(root,alive);return;
+  }
   if(!index){const r=await fetch('data/evidence-index.json?v=20261209-cells1');if(!r.ok)throw Error('Comparison index unavailable');index=await r.json();}if(job!==ticket)return;shell();}
- catch(e){if(job===ticket)root.innerHTML=`<p role="alert">${esc(e.message)}</p>`;}
+ catch(e){if(alive()){
+  root.innerHTML=`<p role="alert">${landing?'Could not load the experiment list.':esc(e.message)}</p><button type="button" class="text-button">Retry</button>`;
+  root.querySelector('button').onclick=route;
+ }}
 }
 function openView(level){const u=new URL(location.href);if(level==='settings'){u.searchParams.set('view','settings');u.searchParams.delete('level');}else{u.searchParams.delete('view');u.searchParams.set('level',level);}history.pushState(null,'',u);route();}
 function shell(){
